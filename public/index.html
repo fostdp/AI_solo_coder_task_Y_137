@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>骨折愈合骨痂力学模拟</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>骨折愈合骨痂力学模拟</h1>
+      <p class="subtitle">基于Perren应变理论的组织分化与骨痂形成模拟</p>
+    </header>
+
+    <div class="main-content">
+      <div class="canvas-container">
+        <canvas id="simulationCanvas" width="800" height="500"></canvas>
+        <div class="canvas-overlay">
+          <div class="time-display">
+            <span class="label">愈合时间:</span>
+            <span id="dayDisplay">第 0 天</span>
+          </div>
+          <div class="tissue-legend">
+            <div class="legend-item"><span class="legend-color" style="background:#8b0000"></span>血肿</div>
+            <div class="legend-item"><span class="legend-color" style="background:#e74c3c"></span>纤维组织</div>
+            <div class="legend-item"><span class="legend-color" style="background:#9b59b6"></span>纤维软骨</div>
+            <div class="legend-item"><span class="legend-color" style="background:#f39c12"></span>透明软骨</div>
+            <div class="legend-item"><span class="legend-color" style="background:#ecf0f1"></span>类骨质</div>
+            <div class="legend-item"><span class="legend-color" style="background:#95a5a6"></span>成熟骨</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <div class="control-group">
+          <h3>模拟控制</h3>
+          <div class="button-group">
+            <button id="startBtn" class="btn btn-primary">开始模拟</button>
+            <button id="pauseBtn" class="btn btn-secondary">暂停</button>
+            <button id="resetBtn" class="btn btn-warning">重置</button>
+          </div>
+          <div class="speed-control">
+            <label for="speedSlider">模拟速度:</label>
+            <input type="range" id="speedSlider" min="1" max="10" value="5">
+            <span id="speedValue">5x</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3>力学参数</h3>
+          <div class="slider-group">
+            <label for="stiffnessSlider">固定刚度 (N/mm):</label>
+            <input type="range" id="stiffnessSlider" min="100" max="5000" value="1000" step="50">
+            <span id="stiffnessValue">1000 N/mm</span>
+          </div>
+          <div class="slider-group">
+            <label for="loadingDaySlider">开始负重时间 (天):</label>
+            <input type="range" id="loadingDaySlider" min="0" max="42" value="7" step="1">
+            <span id="loadingDayValue">第 7 天</span>
+          </div>
+          <div class="slider-group">
+            <label for="loadingForceSlider">负重力量 (N):</label>
+            <input type="range" id="loadingForceSlider" min="50" max="500" value="200" step="10">
+            <span id="loadingForceValue">200 N</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3>愈合状态</h3>
+          <div class="status-display">
+            <div class="status-item">
+              <span class="label">骨折间隙:</span>
+              <span id="gapDisplay">5.0 mm</span>
+            </div>
+            <div class="status-item">
+              <span class="label">断端微动:</span>
+              <span id="micromotionDisplay">0.00 mm</span>
+            </div>
+            <div class="status-item">
+              <span class="label">骨痂刚度:</span>
+              <span id="callusStiffnessDisplay">0 N/mm</span>
+            </div>
+            <div class="status-item">
+              <span class="label">平均弹性模量:</span>
+              <span id="avgElasticModulusDisplay">0 MPa</span>
+            </div>
+            <div class="status-item">
+              <span class="label">纤维软骨比例:</span>
+              <span id="fibrocartilageRatioDisplay">0%</span>
+            </div>
+            <div class="status-item">
+              <span class="label">软骨比例:</span>
+              <span id="cartilageRatioDisplay">0%</span>
+            </div>
+            <div class="status-item">
+              <span class="label">骨化比例:</span>
+              <span id="boneRatioDisplay">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3>数据管理</h3>
+          <div class="button-group">
+            <button id="saveParamsBtn" class="btn btn-info">保存参数</button>
+            <button id="saveSnapshotBtn" class="btn btn-info">保存快照</button>
+            <button id="loadSnapshotBtn" class="btn btn-info">加载快照</button>
+          </div>
+          <div id="snapshotList" class="snapshot-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-panel">
+      <h3>模型说明</h3>
+      <div class="model-info">
+        <p><strong>修正Perren应变理论 (含纤维软骨分化):</strong> 组织分化由局部应变环境和损伤程度共同决定</p>
+        <ul>
+          <li>应变 &gt; 25%: 纤维组织形成（高应变抑制成骨）</li>
+          <li>应变 10% - 25%: 纤维软骨形成（高应变区特征组织）</li>
+          <li>应变 2% - 10%: 透明软骨形成</li>
+          <li>应变 0.5% - 2%: 类骨质形成</li>
+          <li>应变 &lt; 0.5%: 成熟骨形成</li>
+        </ul>
+        <p><strong>微动-分化反馈机制:</strong> 断端微动超过2mm时产生组织损伤，抑制成骨分化，促进纤维化。早期（14天内）负重力量自动降低以保护愈合组织。</p>
+        <p><strong>力学模型:</strong> 简化的一维弹簧模型，考虑固定刚度、骨痂刚度和损伤程度对间隙应变的影响。弹性模量分布用于评估骨痂生物力学强度。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="simulation.js"></script>
+</body>
+</html>

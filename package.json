@@ -1,0 +1,13 @@
+{
+  "name": "fracture-healing-simulator",
+  "version": "1.0.0",
+  "description": "骨折愈合骨痂力学模拟全栈应用",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.6"
+  }
+}
